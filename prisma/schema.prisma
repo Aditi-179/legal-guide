@@ -1,0 +1,90 @@
+generator client {
+  provider = "prisma-client-js"
+  previewFeatures = ["postgresqlExtensions"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+  extensions = [pgvector(map: "vector")]
+}
+
+model User {
+  id           String     @id @default(uuid()) @db.Uuid
+  name         String     @db.VarChar(120)
+  email        String     @unique @db.VarChar(255)
+  passwordHash String     @map("password_hash") @db.VarChar(255)
+  createdAt    DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  
+  queries      QueryLog[]
+  documents    Document[]
+  drafts       Draft[]
+
+  @@map("users")
+}
+
+model Draft {
+  id         Int      @id @default(autoincrement())
+  userId     String   @map("user_id") @db.Uuid
+  draftType  String   @map("draft_type") @db.VarChar(80)
+  title      String   @db.VarChar(180)
+  inputsJson String   @map("inputs_json") @db.Text
+  content    String   @db.Text
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("drafts")
+}
+
+model LegalDocument {
+  id            Int                      @id @default(autoincrement())
+  actName       String                   @map("act_name") @db.VarChar(50)
+  sectionNumber String?                  @map("section_number") @db.VarChar(50)
+  sectionTitle  String?                  @map("section_title") @db.Text
+  ragText       String                   @map("rag_text") @db.Text
+  embedding     Unsupported("vector(768)")?
+  createdAt     DateTime                 @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@map("legal_documents")
+}
+
+model IpcBnsMapping {
+  id         Int      @id @default(autoincrement())
+  ipcSection String   @unique @map("ipc_section") @db.VarChar(32)
+  bnsSection String   @map("bns_section") @db.VarChar(32)
+  title      String   @db.VarChar(255)
+  summary    String   @db.Text
+  notes      String   @db.Text
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@map("ipc_bns_mapping")
+}
+
+model QueryLog {
+  id             Int      @id @default(autoincrement())
+  userId         String   @map("user_id") @db.Uuid
+  question       String   @db.Text
+  answer         String   @db.Text
+  context        String   @db.Text
+  responseTimeMs String   @map("response_time_ms") @db.VarChar(32)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("queries")
+}
+
+model Document {
+  id            Int      @id @default(autoincrement())
+  userId        String   @map("user_id") @db.Uuid
+  filename      String   @db.VarChar(255)
+  contentType   String   @map("content_type") @db.VarChar(120)
+  extractedText String   @map("extracted_text") @db.Text
+  explanation   String   @db.Text
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("documents")
+}
